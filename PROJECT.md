@@ -227,15 +227,62 @@ Call an API in an Xray process.
 xray api [subcommand] [arguments]
 ```
 
+Common flags for API subcommands:
+- `-s`, `-server`: The API server address. Default `127.0.0.1:8080`.
+- `-t`, `-timeout`: Timeout in seconds. Default `3`.
+
 **Subcommands:**
+
 - `restartlogger`: Restart the logger.
-- `stats`, `statsquery`, `sysstats`, `onlinestats`: Query statistics.
-- `balancer`, `balanceroverride`: Manage balancers.
-- `addinbounds`, `addoutbounds`, `removeinbounds`, `removeoutbounds`: Manage inbounds/outbounds.
-- `listinbounds`, `listoutbounds`: List inbounds/outbounds.
-- `addinboundusers`, `removeinboundusers`, `inbounduser`, `inboundusercount`: Manage inbound users.
-- `addrules`, `removerules`: Manage routing rules.
-- `sourceipblock`: Manage source IP blocking.
+- `stats`: Retrieve statistics.
+  - `-name`: Name of the counter.
+  - `-reset`: Reset the counter after fetching.
+- `statsquery`: Query statistics.
+  - `-pattern`: Filter pattern for the statistics query.
+  - `-reset`: Reset the counter after fetching.
+- `statssys`: Retrieve system statistics.
+- `statsonline`: Retrieve the online session count for a user.
+  - `-email`: The user's email address.
+- `statsonlineiplist`: Retrieve a user's online IP addresses and access times.
+  - `-email`: The user's email address.
+- `bi` (balancer info): Retrieve balancer information.
+  - `[balancer]`: Tag of the balancer to query (optional).
+- `bo` (balancer override): Override balancer.
+  - `-b`, `-balancer`: Balancer tag.
+  - `-r`, `-remove`: Remove the existing override.
+  - `[outboundTag]`: The outbound tag to select.
+- `adi` (add inbounds): Add inbounds.
+  - `[file]...`: Config files (JSON) containing inbound configurations.
+- `ado` (add outbounds): Add outbounds.
+  - `[file]...`: Config files (JSON) containing outbound configurations.
+- `rmi` (remove inbounds): Remove inbounds.
+  - `[tag|file]...`: Inbound tags or config files to remove.
+- `rmo` (remove outbounds): Remove outbounds.
+  - `[tag|file]...`: Outbound tags or config files to remove.
+- `lsi` (list inbounds): List inbounds.
+  - `-isOnlyTags`: Only list tags (true/false).
+- `lso` (list outbounds): List outbounds.
+- `adu` (add inbound users): Add users to inbounds.
+  - `[file]...`: Config files containing inbound/user configurations.
+- `rmu` (remove inbound users): Remove users from inbounds.
+  - `-tag`: Inbound tag.
+  - `[email]...`: User emails to remove.
+- `inbounduser`: Retrieve inbound user info.
+  - `-tag`: Inbound tag.
+  - `-email`: User email.
+- `inboundusercount`: Retrieve inbound user count.
+  - `-tag`: Inbound tag.
+- `adrules`: Add routing rules.
+  - `-append`: Append to existing configuration instead of replacing.
+  - `[file]...`: Config files containing routing rules.
+- `rmrules`: Remove routing rules.
+  - `[ruleTag]...`: Tags of rules to remove.
+- `sib` (source ip block): Block connections by source IP.
+  - `-inbound`: Inbound tag.
+  - `-outbound`: Outbound tag.
+  - `-ruletag`: Rule tag (default "sourceIpBlock").
+  - `-reset`: Remove rule tag and apply new source IPs.
+  - `[ip]...`: IPs to block.
 
 ### `xray convert`
 Convert config files between formats.
@@ -245,8 +292,15 @@ xray convert [subcommand] [arguments]
 ```
 
 **Subcommands:**
-- `json`: Convert to JSON.
-- `protobuf`: Convert to Protobuf.
+
+- `json`: Convert TypedMessage to JSON.
+  - `-t`, `-type`: Inject type information.
+  - `[file]`: TypedMessage file (JSON/Protobuf/etc).
+- `pb` (protobuf): Convert multiple JSON/YAML/TOML configs to Protobuf.
+  - `-o`, `-outpbfile`: Output file path.
+  - `-d`, `-debug`: Show mixed config as JSON (debug only).
+  - `-t`, `-type`: Inject type information (for debug).
+  - `[file]...`: Input config files.
 
 ### `xray tls`
 TLS tools.
@@ -256,10 +310,24 @@ xray tls [subcommand] [arguments]
 ```
 
 **Subcommands:**
+
 - `cert`: Generate TLS certificates.
-- `ping`: Ping a server with TLS.
-- `certchainhash`: Calculate certificate chain hash.
-- `ech`: Generate ECH configs.
+  - `-domain`: Domain name (can be used multiple times).
+  - `-name`: Common name (default "Xray Inc").
+  - `-org`: Organization (default "Xray Inc").
+  - `-ca`: Whether this certificate is a CA.
+  - `-json`: Output as JSON.
+  - `-file`: Save to file.
+  - `-expire`: Expiration time (default 90 days).
+- `ping`: Ping a server with TLS handshake.
+  - `-ip`: Target IP address.
+  - `[domain]`: Target domain.
+- `certChainHash`: Calculate TLS certificate chain hash.
+  - `-cert`: Certificate file path.
+- `ech`: Generate TLS-ECH configurations.
+  - `-serverName`: Custom server name.
+  - `-pem`: Output in PEM format.
+  - `-i`: Restore ECHConfigs from ECHServerKeys.
 
 ### `xray uuid`
 Generate UUIDv4 or UUIDv5.
@@ -268,12 +336,19 @@ Generate UUIDv4 or UUIDv5.
 xray uuid [-i "example"]
 ```
 
+**Arguments:**
+- `-i`: Generate UUIDv5 from the provided string.
+
 ### `xray x25519`
 Generate key pair for X25519 key exchange (REALITY, VLESS Encryption).
 
 ```bash
 xray x25519 [-i "private key"]
 ```
+
+**Arguments:**
+- `-i`: Generate from a private key (base64.RawURLEncoding).
+- `--std-encoding`: Use standard encoding.
 
 ### `xray wg`
 Generate key pair for WireGuard.
@@ -282,6 +357,9 @@ Generate key pair for WireGuard.
 xray wg [-i "private key"]
 ```
 
+**Arguments:**
+- `-i`: Generate from a private key (base64.StdEncoding).
+
 ### `xray mldsa65`
 Generate key pair for ML-DSA-65 post-quantum signature (REALITY).
 
@@ -289,12 +367,18 @@ Generate key pair for ML-DSA-65 post-quantum signature (REALITY).
 xray mldsa65
 ```
 
+**Arguments:**
+- `-i`: Generate from a seed (base64.RawURLEncoding).
+
 ### `xray mlkem768`
 Generate key pair for ML-KEM-768 post-quantum key exchange (VLESS Encryption).
 
 ```bash
 xray mlkem768
 ```
+
+**Arguments:**
+- `-i`: Generate from a seed (base64.RawURLEncoding).
 
 ### `xray vlessenc`
 Generate decryption/encryption json pair (VLESS Encryption).

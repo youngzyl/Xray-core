@@ -227,15 +227,62 @@ xray version
 xray api [subcommand] [arguments]
 ```
 
+API 子命令的通用标志：
+- `-s`, `-server`: API 服务器地址。默认 `127.0.0.1:8080`。
+- `-t`, `-timeout`: 调用超时时间（秒）。默认 `3`。
+
 **子命令：**
+
 - `restartlogger`: 重启日志记录器。
-- `stats`, `statsquery`, `sysstats`, `onlinestats`: 查询统计信息。
-- `balancer`, `balanceroverride`: 管理负载均衡器。
-- `addinbounds`, `addoutbounds`, `removeinbounds`, `removeoutbounds`: 管理入站/出站代理。
-- `listinbounds`, `listoutbounds`: 列出入站/出站代理。
-- `addinboundusers`, `removeinboundusers`, `inbounduser`, `inboundusercount`: 管理入站用户。
-- `addrules`, `removerules`: 管理路由规则。
-- `sourceipblock`: 管理源 IP 封锁。
+- `stats`: 获取统计信息。
+  - `-name`: 统计计数器的名称。
+  - `-reset`: 获取后重置计数器。
+- `statsquery`: 查询统计信息。
+  - `-pattern`: 统计查询的过滤模式。
+  - `-reset`: 获取后重置计数器。
+- `statssys`: 获取系统统计信息。
+- `statsonline`: 获取用户的在线会话数。
+  - `-email`: 用户的邮箱地址。
+- `statsonlineiplist`: 获取用户的在线 IP 地址和访问时间。
+  - `-email`: 用户的邮箱地址。
+- `bi` (balancer info): 获取负载均衡器信息。
+  - `[balancer]`: 要查询的均衡器标签（可选）。
+- `bo` (balancer override): 覆盖负载均衡器选择。
+  - `-b`, `-balancer`: 均衡器标签。
+  - `-r`, `-remove`: 移除现有的覆盖。
+  - `[outboundTag]`: 选择的出站标签。
+- `adi` (add inbounds): 添加入站代理。
+  - `[file]...`: 包含入站配置的配置文件 (JSON)。
+- `ado` (add outbounds): 添加出站代理。
+  - `[file]...`: 包含出站配置的配置文件 (JSON)。
+- `rmi` (remove inbounds): 移除入站代理。
+  - `[tag|file]...`: 要移除的入站标签或配置文件。
+- `rmo` (remove outbounds): 移除出站代理。
+  - `[tag|file]...`: 要移除的出站标签或配置文件。
+- `lsi` (list inbounds): 列出入站代理。
+  - `-isOnlyTags`: 仅列出标签 (true/false)。
+- `lso` (list outbounds): 列出出站代理。
+- `adu` (add inbound users): 向入站代理添加用户。
+  - `[file]...`: 包含入站/用户配置的配置文件。
+- `rmu` (remove inbound users): 从入站代理移除用户。
+  - `-tag`: 入站标签。
+  - `[email]...`: 要移除的用户邮箱。
+- `inbounduser`: 获取入站用户信息。
+  - `-tag`: 入站标签。
+  - `-email`: 用户邮箱。
+- `inboundusercount`: 获取入站用户数量。
+  - `-tag`: 入站标签。
+- `adrules`: 添加路由规则。
+  - `-append`: 追加到现有配置而不是替换。
+  - `[file]...`: 包含路由规则的配置文件。
+- `rmrules`: 移除路由规则。
+  - `[ruleTag]...`: 要移除的规则标签。
+- `sib` (source ip block): 根据源 IP 阻止连接。
+  - `-inbound`: 入站标签。
+  - `-outbound`: 出站标签。
+  - `-ruletag`: 规则标签 (默认 "sourceIpBlock")。
+  - `-reset`: 移除规则标签并应用新的源 IP。
+  - `[ip]...`: 要阻止的 IP。
 
 ### `xray convert`
 在不同格式之间转换配置文件。
@@ -245,8 +292,15 @@ xray convert [subcommand] [arguments]
 ```
 
 **子命令：**
-- `json`: 转换为 JSON。
-- `protobuf`: 转换为 Protobuf。
+
+- `json`: 将 TypedMessage 转换为 JSON。
+  - `-t`, `-type`: 注入类型信息。
+  - `[file]`: TypedMessage 文件 (JSON/Protobuf/etc)。
+- `pb` (protobuf): 将多个 JSON/YAML/TOML 配置转换为 Protobuf。
+  - `-o`, `-outpbfile`: 输出文件路径。
+  - `-d`, `-debug`: 以 JSON 格式显示混合配置（仅用于调试）。
+  - `-t`, `-type`: 注入类型信息（用于调试）。
+  - `[file]...`: 输入配置文件。
 
 ### `xray tls`
 TLS 工具。
@@ -256,10 +310,24 @@ xray tls [subcommand] [arguments]
 ```
 
 **子命令：**
+
 - `cert`: 生成 TLS 证书。
-- `ping`: 使用 TLS ping 服务器。
-- `certchainhash`: 计算证书链哈希。
-- `ech`: 生成 ECH 配置。
+  - `-domain`: 域名（可多次使用）。
+  - `-name`: 通用名称 (默认 "Xray Inc")。
+  - `-org`: 组织名称 (默认 "Xray Inc")。
+  - `-ca`: 是否为 CA 证书。
+  - `-json`: 以 JSON 格式输出。
+  - `-file`: 保存到文件。
+  - `-expire`: 过期时间 (默认 90 天)。
+- `ping`: 使用 TLS 握手 ping 服务器。
+  - `-ip`: 目标 IP 地址。
+  - `[domain]`: 目标域名。
+- `certChainHash`: 计算 TLS 证书链哈希。
+  - `-cert`: 证书文件路径。
+- `ech`: 生成 TLS-ECH 配置。
+  - `-serverName`: 自定义服务器名称。
+  - `-pem`: 以 PEM 格式输出。
+  - `-i`: 从 ECHServerKeys 恢复 ECHConfigs。
 
 ### `xray uuid`
 生成 UUIDv4 或 UUIDv5。
@@ -268,12 +336,19 @@ xray tls [subcommand] [arguments]
 xray uuid [-i "example"]
 ```
 
+**参数：**
+- `-i`: 根据提供的字符串生成 UUIDv5。
+
 ### `xray x25519`
 生成 X25519 密钥交换的密钥对 (用于 REALITY, VLESS Encryption)。
 
 ```bash
 xray x25519 [-i "private key"]
 ```
+
+**参数：**
+- `-i`: 从私钥生成 (base64.RawURLEncoding)。
+- `--std-encoding`: 使用标准编码。
 
 ### `xray wg`
 生成 WireGuard 的密钥对。
@@ -282,6 +357,9 @@ xray x25519 [-i "private key"]
 xray wg [-i "private key"]
 ```
 
+**参数：**
+- `-i`: 从私钥生成 (base64.StdEncoding)。
+
 ### `xray mldsa65`
 生成 ML-DSA-65 后量子签名的密钥对 (用于 REALITY)。
 
@@ -289,12 +367,18 @@ xray wg [-i "private key"]
 xray mldsa65
 ```
 
+**参数：**
+- `-i`: 从种子生成 (base64.RawURLEncoding)。
+
 ### `xray mlkem768`
 生成 ML-KEM-768 后量子密钥交换的密钥对 (用于 VLESS Encryption)。
 
 ```bash
 xray mlkem768
 ```
+
+**参数：**
+- `-i`: 从种子生成 (base64.RawURLEncoding)。
 
 ### `xray vlessenc`
 生成 VLESS Encryption 的解密/加密 JSON 对。
